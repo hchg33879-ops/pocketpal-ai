@@ -12,7 +12,8 @@ describe('VibeCodeScreen', () => {
   });
 
   it('offers all four coder models with sizes and the heat notes', () => {
-    const {getByText} = render(<VibeCodeScreen />);
+    const {getByText, getAllByText} = render(<VibeCodeScreen />);
+    expect(getByText(/Download Qwen3.6-27B Q4_K_M.*16.8 GB/)).toBeTruthy();
     expect(getByText(/Download Qwen3.5-4B Q4_K_M.*3.0 GB/)).toBeTruthy();
     expect(getByText(/Download Qwen3.5-9B Q4_K_M.*6.2 GB/)).toBeTruthy();
     expect(getByText(/Download Qwen2.5-Coder-7B Q4_K_M.*4.7 GB/)).toBeTruthy();
@@ -21,8 +22,10 @@ describe('VibeCodeScreen', () => {
     expect(
       getByText(/Download Qwen2.5-Coder-32B Q4_K_M.*19.9 GB/),
     ).toBeTruthy();
-    expect(getByText(/minute or two and the phone will heat up/)).toBeTruthy();
-    expect(getByText(/15 minutes or more/)).toBeTruthy();
+    expect(
+      getAllByText(/minute or two and the phone will heat up/),
+    ).toBeTruthy();
+    expect(getAllByText(/15 minutes or more/)).toBeTruthy();
   });
 
   it('download button hands the right HF file to the model store', () => {

@@ -3,12 +3,13 @@ import type {HuggingFaceModel, ModelFile} from './types';
 // Qwen2.5-Coder, open-source GGUF files on Hugging Face (none are gated).
 // One list feeds both the Vibe Code screen and the main model catalog, so the
 // names, sizes and notes are the same everywhere.
-export type CoderQuant = 'Q4_K_M' | 'Q3_K_M' | 'Q2_K';
+export type CoderQuant = 'Q4_K_M' | 'Q3_K_M' | 'Q2_K' | 'Q2_K_XL';
 export type CoderTag =
   | 'tagRecommended'
   | 'tagFaster'
   | 'tagBetter'
   | 'tagCoder'
+  | 'tagHeavy'
   | 'tagSmartest'
   | 'tagExperimental';
 
@@ -61,6 +62,20 @@ const FAMILIES: Family[] = [
     files: [
       ['Q4_K_M', 6169341984],
       ['Q3_K_M', 5178748960],
+    ],
+  },
+  {
+    id: 'q36-27b',
+    name: 'Qwen3.6-27B',
+    tag: 'tagHeavy',
+    author: 'unsloth',
+    repo: 'unsloth/Qwen3.6-27B-GGUF',
+    fileOf: q => `Qwen3.6-27B-${q === 'Q2_K_XL' ? 'UD-Q2_K_XL' : q}.gguf`,
+    params: 27000000000,
+    files: [
+      ['Q4_K_M', 16817244384],
+      ['Q3_K_M', 13586217184],
+      ['Q2_K_XL', 11849779424],
     ],
   },
   {

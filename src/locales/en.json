@@ -1949,7 +1949,8 @@
     "noteQ3": "Lighter version: about 20% smaller and a bit faster, with a small drop in answer quality.",
     "noteQ2": "Lightest version: much smaller and the fastest of the three, but answers are clearly weaker. Use it only if the bigger ones do not fit your phone.",
     "tagCoder": "code specialist",
-    "tagRecommended": "recommended, fast"
+    "tagRecommended": "recommended, fast",
+    "tagHeavy": "newest and strongest, very heavy"
   },
   "bigFile": {
     "title": "Big File",
