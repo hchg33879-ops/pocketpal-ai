@@ -14,12 +14,30 @@ import {modelStore} from '../../store';
 import {wrapDocument} from '../../components/HtmlPreviewBubble';
 import {HuggingFaceModel, ModelFile} from '../../utils/types';
 
-// Default coder model. It is an open-source GGUF on Hugging Face. The app
-// downloads it by itself from inside the screen, with one tap.
-const CODER_REPO = 'Qwen/Qwen2.5-Coder-3B-Instruct-GGUF';
-const CODER_FILE = 'qwen2.5-coder-3b-instruct-q4_k_m.gguf';
-const CODER_ID = `${CODER_REPO}/${CODER_FILE}`;
-const CODER_URL = `https://huggingface.co/${CODER_REPO}/resolve/main/${CODER_FILE}`;
+// Coder models. Open-source GGUF files on Hugging Face. The app downloads them
+// by itself from inside this screen, with one tap.
+const CODER_OPTIONS = [
+  {
+    key: '3b',
+    label: 'Qwen2.5-Coder-3B (faster)',
+    repo: 'Qwen/Qwen2.5-Coder-3B-Instruct-GGUF',
+    file: 'qwen2.5-coder-3b-instruct-q4_k_m.gguf',
+    size: 2104932800,
+    params: 3397103616,
+  },
+  {
+    key: '7b',
+    label: 'Qwen2.5-Coder-7B (better quality)',
+    repo: 'Qwen/Qwen2.5-Coder-7B-Instruct-GGUF',
+    file: 'qwen2.5-coder-7b-instruct-q4_k_m.gguf',
+    size: 4683073536,
+    params: 7615616512,
+  },
+];
+const optId = (o: (typeof CODER_OPTIONS)[number]) => `${o.repo}/${o.file}`;
+const optUrl = (o: (typeof CODER_OPTIONS)[number]) =>
+  `https://huggingface.co/${o.repo}/resolve/main/${o.file}`;
+const gb = (n: number) => `${(n / 1e9).toFixed(1)} GB`;
 
 const SYSTEM_PROMPT =
   'You are an expert front-end developer inside a mobile app. The user describes an app, game or page. ' +
@@ -58,26 +76,22 @@ export const VibeCodeScreen: React.FC = observer(() => {
   const history = useRef<Msg[]>([]);
   const leaseRef = useRef<ReturnType<typeof modelStore.tryAcquireGeneration>>(null);
 
-  const coderModel = modelStore.models.find(m => m.id === CODER_ID);
-  const coderDownloaded = !!coderModel?.isDownloaded;
-  const downloading = !!coderModel && !coderModel.isDownloaded && modelStore.isDownloading;
-  const progress = coderModel ? modelStore.getDownloadProgress(CODER_ID) / 100 : 0;
   const ready = !!modelStore.context && !modelStore.isContextLoading;
 
-  const downloadCoder = useCallback(async () => {
-    const modelFile = {rfilename: CODER_FILE, url: CODER_URL, size: 2104932800} as ModelFile;
+  const downloadCoder = useCallback(async (o: (typeof CODER_OPTIONS)[number]) => {
+    const modelFile = {rfilename: o.file, url: optUrl(o), size: o.size} as ModelFile;
     const hfModel = {
-      id: CODER_REPO,
+      id: o.repo,
       author: 'Qwen',
-      url: `https://huggingface.co/${CODER_REPO}`,
-      specs: {gguf: {total: 3397103616}},
+      url: `https://huggingface.co/${o.repo}`,
+      specs: {gguf: {total: o.params}},
       siblings: [] as ModelFile[],
     } as HuggingFaceModel;
     await modelStore.downloadHFModel(hfModel, modelFile);
   }, []);
 
-  const loadCoder = useCallback(async () => {
-    const model = modelStore.models.find(m => m.id === CODER_ID);
+  const loadCoder = useCallback(async (o: (typeof CODER_OPTIONS)[number]) => {
+    const model = modelStore.models.find(m => m.id === optId(o));
     if (!model) {
       return;
     }
@@ -179,24 +193,36 @@ export const VibeCodeScreen: React.FC = observer(() => {
             <Text style={{color: c.onBackground}}>
               Describe an app or a game and the model on your phone writes it. Everything runs offline.
             </Text>
-            {!coderDownloaded && !downloading && (
-              <Button mode="contained" onPress={downloadCoder}>
-                Download Qwen2.5-Coder-3B (about 2 GB)
-              </Button>
-            )}
-            {downloading && (
-              <View style={{gap: 6}}>
-                <Text style={{color: c.onBackground}}>
-                  Downloading... {Math.round(progress * 100)}%
-                </Text>
-                <ProgressBar progress={progress} />
-              </View>
-            )}
-            {coderDownloaded && (
-              <Button mode="contained" loading={loadingModel} disabled={loadingModel} onPress={loadCoder}>
-                Load Qwen2.5-Coder-3B
-              </Button>
-            )}
+            {CODER_OPTIONS.map(o => {
+              const m = modelStore.models.find(x => x.id === optId(o));
+              const done = !!m?.isDownloaded;
+              const dl = !!m && !done && modelStore.isDownloading;
+              const prog = m ? modelStore.getDownloadProgress(optId(o)) / 100 : 0;
+              return (
+                <View key={o.key} style={{gap: 6}}>
+                  {dl ? (
+                    <>
+                      <Text style={{color: c.onBackground}}>
+                        {o.label}: downloading {Math.round(prog * 100)}%
+                      </Text>
+                      <ProgressBar progress={prog} />
+                    </>
+                  ) : done ? (
+                    <Button
+                      mode="contained"
+                      loading={loadingModel}
+                      disabled={loadingModel}
+                      onPress={() => loadCoder(o)}>
+                      {`Load ${o.label}`}
+                    </Button>
+                  ) : (
+                    <Button mode="contained-tonal" onPress={() => downloadCoder(o)}>
+                      {`Download ${o.label} (${gb(o.size)})`}
+                    </Button>
+                  )}
+                </View>
+              );
+            })}
             <Text style={{color: c.onSurfaceVariant}}>
               You can also pick any other model in the Models tab, then come back here.
             </Text>
