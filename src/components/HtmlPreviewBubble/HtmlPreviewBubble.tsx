@@ -92,7 +92,7 @@ const FRAGMENT_STYLES = `<style>
  *      mangled by the HTML parser and drop the model's <style> block).
  *   2. Fragment — wrap in a minimal document with our default styles.
  */
-function wrapDocument(html: string): string {
+export function wrapDocument(html: string): string {
   const trimmed = html.trim();
   const isFullDoc =
     /^<!doctype\s/i.test(trimmed) || /^<html[\s>]/i.test(trimmed);

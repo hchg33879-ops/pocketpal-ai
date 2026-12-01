@@ -4,6 +4,7 @@ export const ROUTES = {
   CHAT: 'Chat',
   MODELS: 'Models',
   PALS: 'Pals (experimental)',
+  VIBE_CODE: 'Vibe Code',
   BENCHMARK: 'Benchmark',
   SETTINGS: 'Settings',
   APP_INFO: 'App Info',

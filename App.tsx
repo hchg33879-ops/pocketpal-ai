@@ -60,6 +60,7 @@ import {
   DevToolsScreen,
 } from './src/screens';
 import PalsScreen from './src/screens/PalsScreen';
+import {VibeCodeScreen} from './src/screens/VibeCodeScreen';
 import {OnboardingStack} from './src/screens/OnboardingScreens';
 
 // Check if app is in debug mode
@@ -162,6 +163,14 @@ const App = observer(() => {
                             component={gestureHandlerRootHOC(ChatScreen)}
                             options={{
                               headerShown: false,
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.VIBE_CODE}
+                            component={gestureHandlerRootHOC(VibeCodeScreen)}
+                            options={{
+                              headerStyle: styles.headerWithoutDivider,
+                              title: 'Vibe Code',
                             }}
                           />
                           <Drawer.Screen

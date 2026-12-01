@@ -556,6 +556,13 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               testID="drawer-item-chat"
             />
             <Drawer.Item
+              label="Vibe Code"
+              icon={() => <ChatIcon stroke={theme.colors.primary} />}
+              onPress={() => navigateTo(ROUTES.VIBE_CODE)}
+              style={styles.menuDrawerItem}
+              testID="drawer-item-vibe-code"
+            />
+            <Drawer.Item
               label={l10n.components.sidebarContent.menuItems.pals}
               icon={() => <PalIcon stroke={theme.colors.primary} />}
               onPress={() => navigateTo(ROUTES.PALS)}

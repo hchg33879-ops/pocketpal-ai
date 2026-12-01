@@ -1,1 +1,1 @@
-export {HtmlPreviewBubble} from './HtmlPreviewBubble';
+export {HtmlPreviewBubble, wrapDocument} from './HtmlPreviewBubble';
