@@ -381,6 +381,8 @@ class MockModelStore {
     return [];
   }
 
+  verifyingIds: string[] = [];
+
   get availableModels() {
     return this.models.filter(model => model.isDownloaded);
   }

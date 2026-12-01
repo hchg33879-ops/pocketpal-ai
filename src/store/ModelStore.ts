@@ -7,6 +7,7 @@ import {makePersistable} from 'mobx-persist-store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {STOCK_N_CTX, autoContextSize, needsMmap} from '../utils/autoConfig';
 import {CODER_OPTIONS, coderPair} from '../utils/coderModels';
+import {verifyDownloadedModel, VerifyResult} from '../utils/verifyDownload';
 import {comparer, computed, makeAutoObservable, runInAction, toJS} from 'mobx';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {ContextParams, LlamaContext, initLlama} from 'llama.rn';
@@ -272,6 +273,11 @@ class ModelStore {
   benchmarkActive: boolean = false;
 
   downloadError: ErrorState | null = null;
+
+  // Models whose finished download is being checked against the published
+  // SHA-256 (runtime only, shown in the UI as "verifying").
+  verifyingIds: string[] = [];
+  private verifyRetried = new Set<string>();
   modelLoadError: ErrorState | null = null;
 
   // Memory calibration variables (persisted)
@@ -341,6 +347,10 @@ class ModelStore {
       onComplete: async modelId => {
         const model = this.models.find(m => m.id === modelId);
         if (model) {
+          const verdict = await this.verifyFinishedDownload(model);
+          if (verdict === 'mismatch') {
+            return;
+          }
           runInAction(() => {
             model.progress = 100;
             model.isDownloaded = true;
@@ -409,6 +419,62 @@ class ModelStore {
       }
     });
   }
+
+  /**
+   * After the downloader finishes (it already resumed interrupted transfers and
+   * checked size and GGUF header), compare the whole file's SHA-256 with the one
+   * Hugging Face publishes. On a mismatch the corrupt file is removed and the
+   * download is started once more automatically; a second failure is shown to
+   * the user. If the reference hash can't be fetched the download is accepted.
+   */
+  private verifyFinishedDownload = async (
+    model: Model,
+  ): Promise<VerifyResult> => {
+    if (model.origin !== ModelOrigin.HF || !model.id.endsWith('.gguf')) {
+      return 'unverified';
+    }
+    runInAction(() => {
+      this.verifyingIds = [...this.verifyingIds, model.id];
+      model.progress = 100;
+    });
+    let verdict: VerifyResult = 'unverified';
+    try {
+      const path = await this.getModelFullPath(model);
+      verdict = await verifyDownloadedModel(model, path);
+      if (verdict === 'mismatch') {
+        await RNFS.unlink(path).catch(() => {});
+      }
+    } catch (e) {
+      console.warn('[ModelStore] verification skipped:', e);
+    } finally {
+      runInAction(() => {
+        this.verifyingIds = this.verifyingIds.filter(i => i !== model.id);
+      });
+    }
+    if (verdict === 'mismatch') {
+      runInAction(() => {
+        model.progress = 0;
+        model.isDownloaded = false;
+      });
+      if (!this.verifyRetried.has(model.id)) {
+        this.verifyRetried.add(model.id);
+        this.checkSpaceAndDownload(model.id);
+      } else {
+        this.verifyRetried.delete(model.id);
+        runInAction(() => {
+          this.downloadError = createErrorState(
+            new Error(uiStore.l10n.vibeCode.verifyFailed),
+            'download',
+            'huggingface',
+            {modelId: model.id},
+          );
+        });
+      }
+    } else {
+      this.verifyRetried.delete(model.id);
+    }
+    return verdict;
+  };
 
   setNThreads = (n_threads: number) => {
     runInAction(() => {

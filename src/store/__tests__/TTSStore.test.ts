@@ -1354,6 +1354,8 @@ describe('TTSStore', () => {
 
     beforeEach(() => {
       Platform.OS = 'android';
+      // These assertions read English copy; the app default is now Arabic.
+      require('../UIStore').uiStore.setLanguage('en');
     });
 
     afterEach(() => {

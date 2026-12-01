@@ -1951,7 +1951,9 @@
     "tagCoder": "code specialist",
     "tagRecommended": "recommended, fast",
     "tagHeavy": "best code quality, very slow on this phone",
-    "note27b": "Best code quality you can run on this phone (near-lossless Q6_K, 22.5 GB). The file is bigger than the phone's RAM, so it is read from storage: expect many seconds per word, a hot phone, and a reply can take 15 minutes or more. Close other apps first."
+    "note27b": "Best code quality you can run on this phone (near-lossless Q6_K, 22.5 GB). The file is bigger than the phone's RAM, so it is read from storage: expect many seconds per word, a hot phone, and a reply can take 15 minutes or more. Close other apps first.",
+    "verifying": "Verifying {{model}}: checking the file is complete and not corrupt. This can take a few minutes for a big model.",
+    "verifyFailed": "The downloaded file did not match the original and was removed. It is being downloaded again. If this keeps happening, check your connection."
   },
   "bigFile": {
     "title": "Big File",

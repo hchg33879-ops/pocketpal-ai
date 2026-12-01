@@ -210,7 +210,8 @@ export const VibeCodeScreen: React.FC = observer(() => {
               const active = modelStore.activeDownloads.find(
                 d => d.modelId === optId(o),
               );
-              const dl = !!active && !done;
+              const verifying = modelStore.verifyingIds.includes(optId(o));
+              const dl = !!active && !done && !verifying;
               const prog = active ? active.progress / 100 : 0;
               return (
                 <View key={o.key} style={{gap: 6}}>
@@ -219,7 +220,14 @@ export const VibeCodeScreen: React.FC = observer(() => {
                       {v.note27b}
                     </Text>
                   )}
-                  {dl ? (
+                  {verifying ? (
+                    <>
+                      <Text style={{color: c.onBackground}}>
+                        {t(v.verifying, {model: label(o)})}
+                      </Text>
+                      <ProgressBar indeterminate />
+                    </>
+                  ) : dl ? (
                     <>
                       <Text style={{color: c.onBackground}}>
                         {t(v.downloading, {

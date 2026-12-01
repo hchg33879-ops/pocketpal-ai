@@ -19,5 +19,8 @@ new_enc = "val base64Content = if (bytesRead <= 0) \"\" else Base64.encodeToStri
 if old_enc not in s:
     sys.exit('encode line not found')
 s = s.replace(old_enc, new_enc)
+old_buf = "val buffer = ByteArray(1024 * 10) // 10 KB Buffer"
+if old_buf in s:
+    s = s.replace(old_buf, "val buffer = ByteArray(1024 * 1024) // 1 MB buffer, hashing a 20 GB model is 100x fewer reads")
 open(p, 'w').write(s)
 print('patched')

@@ -24,3 +24,12 @@ afterAll(() => {
   // Clear all remaining timers
   jest.clearAllTimers();
 });
+
+// The app defaults to Arabic until the user picks a language. The existing
+// suites assert English copy, so pin English for every test.
+beforeEach(() => {
+  try {
+    const {uiStore} = require('../src/store/UIStore');
+    uiStore.setLanguage?.('en');
+  } catch {}
+});
