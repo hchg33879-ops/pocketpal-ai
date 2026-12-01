@@ -33,7 +33,24 @@ const CODER_OPTIONS = [
     size: 4683073536,
     params: 7615616512,
   },
-];
+  {
+    key: '14b',
+    label: 'Qwen2.5-Coder-14B (smartest, slow)',
+    repo: 'Qwen/Qwen2.5-Coder-14B-Instruct-GGUF',
+    file: 'qwen2.5-coder-14b-instruct-q4_k_m.gguf',
+    size: 8988110272,
+    params: 14770033664,
+    note: 'Smartest option. Each reply can take a minute or two and the phone will heat up.',
+  },
+] as Array<{
+  key: string;
+  label: string;
+  repo: string;
+  file: string;
+  size: number;
+  params: number;
+  note?: string;
+}>;
 const optId = (o: (typeof CODER_OPTIONS)[number]) => `${o.repo}/${o.file}`;
 const optUrl = (o: (typeof CODER_OPTIONS)[number]) =>
   `https://huggingface.co/${o.repo}/resolve/main/${o.file}`;
@@ -200,6 +217,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
               const prog = m ? modelStore.getDownloadProgress(optId(o)) / 100 : 0;
               return (
                 <View key={o.key} style={{gap: 6}}>
+                  {!!o.note && (
+                    <Text style={{color: c.onSurfaceVariant, fontSize: 12}}>{o.note}</Text>
+                  )}
                   {dl ? (
                     <>
                       <Text style={{color: c.onBackground}}>
