@@ -61,7 +61,7 @@ import {
   DevToolsScreen,
 } from './src/screens';
 import PalsScreen from './src/screens/PalsScreen';
-import {syncRtl} from './src/utils/rtl';
+import {isRtlLanguage, syncRtl} from './src/utils/rtl';
 import {VibeCodeScreen} from './src/screens/VibeCodeScreen';
 import {OnboardingStack} from './src/screens/OnboardingScreens';
 
@@ -109,6 +109,15 @@ const App = observer(() => {
   const language = uiStore.language;
   const currentL10n = l10n[language];
 
+  // Layout direction comes from the chosen language, never from
+  // I18nManager.isRTL. That constant is captured once when JS starts, while
+  // the native side re-reads the stored RTL flag, so the two can disagree
+  // (they did: the drawer was positioned for LTR while the native layout was
+  // RTL, which left a strip of the closed drawer stuck on screen and clipped
+  // the text behind it). One source of truth keeps them in step, including in
+  // the window between switching language and restarting the app.
+  const direction = isRtlLanguage(language) ? 'rtl' : 'ltr';
+
   // Initialize locale with the current language
   React.useEffect(() => {
     initLocale(language);
@@ -152,7 +161,7 @@ const App = observer(() => {
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
           <PaperProvider theme={theme}>
             <L10nContext.Provider value={currentL10n}>
-              <NavigationContainer>
+              <NavigationContainer direction={direction}>
                 <DeepLinkHandler />
                 <PlusA11yScope>
                   <BottomSheetModalProvider>
@@ -161,6 +170,8 @@ const App = observer(() => {
                         <Drawer.Navigator
                           screenOptions={{
                             headerLeft: () => <HeaderLeft />,
+                            drawerPosition:
+                              direction === 'rtl' ? 'right' : 'left',
                             drawerStyle: {
                               width:
                                 screenWidth > 400 ? 320 : screenWidth * 0.8,
