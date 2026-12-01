@@ -1,0 +1,97 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_source:
+        description: "Build llama.rn from source (slow)"
+        required: false
+        default: false
+        type: boolean
+      tag:
+        description: "Release tag to publish the APK to"
+        required: false
+        default: "vibe-apk-1"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      ORG_GRADLE_PROJECT_rnllamaBuildFromSource: ${{ inputs.from_source && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc || true
+          df -h /
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.21.0'
+          cache: 'yarn'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install dependencies
+        run: yarn install
+
+      - name: Restore enriched-markdown native assets
+        run: INIT_CWD="$GITHUB_WORKSPACE" node node_modules/react-native-enriched-markdown/postinstall.mjs
+
+      - name: Dummy google-services.json
+        run: |
+          cat > android/app/google-services.json << 'EOL'
+          {
+            "project_info": {"project_number": "000000000000","project_id": "dummy","storage_bucket": "dummy.appspot.com"},
+            "client": [{"client_info": {"mobilesdk_app_id": "1:000000000000:android:0000000000000000","android_client_info": {"package_name": "com.pocketpalai"}},"api_key": [{"current_key": "dummy-api-key"}]}]
+          }
+          EOL
+
+      - name: Dummy .env
+        run: |
+          cat > .env << 'EOL'
+          FIREBASE_FUNCTIONS_URL=https://dummy-firebase-url.com
+          SUPABASE_URL=https://dummy-supabase-url.supabase.co
+          SUPABASE_ANON_KEY=dummy
+          PALSHUB_API_BASE_URL=https://dummy-palshub-api.com
+          APP_URL=pocketpal://app
+          ENABLE_PALSHUB_INTEGRATION=false
+          ENABLE_AUTHENTICATION=false
+          ENABLE_OFFLINE_MODE=true
+          GOOGLE_IOS_CLIENT_ID=dummy.apps.googleusercontent.com
+          GOOGLE_WEB_CLIENT_ID=dummy.apps.googleusercontent.com
+          EOL
+
+      - name: Build APK (debug-signed release build)
+        working-directory: android
+        run: ./gradlew assembleProdRelease --no-daemon 2>&1 | tee android-build.log
+
+      - name: Find APK
+        run: |
+          find android/app/build/outputs -name '*.apk'
+          APK=$(find android/app/build/outputs/apk -name '*.apk' | head -1)
+          cp "$APK" PocketPal-VibeCode.apk
+          ls -la PocketPal-VibeCode.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "${{ inputs.tag }}" --yes --cleanup-tag || true
+          gh release create "${{ inputs.tag }}" PocketPal-VibeCode.apk --title "PocketPal Vibe Code APK" --notes "APK with Vibe Code tab. Run ${{ github.run_id }}, commit ${{ github.sha }}"
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: android/android-build.log
