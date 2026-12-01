@@ -42,6 +42,15 @@ const CODER_OPTIONS = [
     params: 14770033664,
     note: 'Smartest option. Each reply can take a minute or two and the phone will heat up.',
   },
+  {
+    key: '32b',
+    label: 'Qwen2.5-Coder-32B (experimental, very slow)',
+    repo: 'Qwen/Qwen2.5-Coder-32B-Instruct-GGUF',
+    file: 'qwen2.5-coder-32b-instruct-q4_k_m.gguf',
+    size: 19851335872,
+    params: 32763876352,
+    note: 'Experimental. A reply can take 15 minutes or more, the phone will get very hot, and it may not load at all if memory runs out.',
+  },
 ] as Array<{
   key: string;
   label: string;
