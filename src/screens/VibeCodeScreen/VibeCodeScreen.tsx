@@ -1,8 +1,20 @@
 import React, {useCallback, useMemo, useRef, useState} from 'react';
-import {Alert, KeyboardAvoidingView, Platform, ScrollView, View} from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  View,
+} from 'react-native';
 
 import {observer} from 'mobx-react';
-import {Button, ProgressBar, SegmentedButtons, Text, TextInput} from 'react-native-paper';
+import {
+  Button,
+  ProgressBar,
+  SegmentedButtons,
+  Text,
+  TextInput,
+} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {WebView} from 'react-native-webview';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -76,7 +88,9 @@ type Msg = {role: 'system' | 'user' | 'assistant'; content: string};
 function extractHtml(text: string): {code: string; complete: boolean} {
   const open = text.indexOf('```');
   if (open === -1) {
-    const looksLikeHtml = /<(!doctype|html|body|div|canvas|style|script)/i.test(text);
+    const looksLikeHtml = /<(!doctype|html|body|div|canvas|style|script)/i.test(
+      text,
+    );
     return {code: looksLikeHtml ? text : '', complete: false};
   }
   const afterOpen = text.indexOf('\n', open);
@@ -100,21 +114,29 @@ export const VibeCodeScreen: React.FC = observer(() => {
   const [loadingModel, setLoadingModel] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const history = useRef<Msg[]>([]);
-  const leaseRef = useRef<ReturnType<typeof modelStore.tryAcquireGeneration>>(null);
+  const leaseRef =
+    useRef<ReturnType<typeof modelStore.tryAcquireGeneration>>(null);
 
   const ready = !!modelStore.context && !modelStore.isContextLoading;
 
-  const downloadCoder = useCallback(async (o: (typeof CODER_OPTIONS)[number]) => {
-    const modelFile = {rfilename: o.file, url: optUrl(o), size: o.size} as ModelFile;
-    const hfModel = {
-      id: o.repo,
-      author: 'Qwen',
-      url: `https://huggingface.co/${o.repo}`,
-      specs: {gguf: {total: o.params}},
-      siblings: [] as ModelFile[],
-    } as HuggingFaceModel;
-    await modelStore.downloadHFModel(hfModel, modelFile);
-  }, []);
+  const downloadCoder = useCallback(
+    async (o: (typeof CODER_OPTIONS)[number]) => {
+      const modelFile = {
+        rfilename: o.file,
+        url: optUrl(o),
+        size: o.size,
+      } as ModelFile;
+      const hfModel = {
+        id: o.repo,
+        author: 'Qwen',
+        url: `https://huggingface.co/${o.repo}`,
+        specs: {gguf: {total: o.params}},
+        siblings: [] as ModelFile[],
+      } as HuggingFaceModel;
+      await modelStore.downloadHFModel(hfModel, modelFile);
+    },
+    [],
+  );
 
   const loadCoder = useCallback(async (o: (typeof CODER_OPTIONS)[number]) => {
     const model = modelStore.models.find(m => m.id === optId(o));
@@ -142,7 +164,10 @@ export const VibeCodeScreen: React.FC = observer(() => {
     }
     const lease = modelStore.tryAcquireGeneration();
     if (!lease) {
-      Alert.alert('Model is busy or not loaded', 'Load a model first, or wait for the current reply to finish.');
+      Alert.alert(
+        'Model is busy or not loaded',
+        'Load a model first, or wait for the current reply to finish.',
+      );
       return;
     }
     leaseRef.current = lease;
@@ -191,7 +216,10 @@ export const VibeCodeScreen: React.FC = observer(() => {
         setPreviewKey(k => k + 1);
         setTab('preview');
       } else {
-        Alert.alert('No code came back', 'Try describing it again with more detail.');
+        Alert.alert(
+          'No code came back',
+          'Try describing it again with more detail.',
+        );
       }
       setPrompt('');
     } catch (e) {
@@ -207,7 +235,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
 
   const c = theme.colors;
   return (
-    <SafeAreaView edges={['bottom']} style={{flex: 1, backgroundColor: c.background}}>
+    <SafeAreaView
+      edges={['bottom']}
+      style={{flex: 1, backgroundColor: c.background}}>
       <KeyboardAvoidingView
         style={{flex: 1}}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -217,17 +247,22 @@ export const VibeCodeScreen: React.FC = observer(() => {
               Vibe Code
             </Text>
             <Text style={{color: c.onBackground}}>
-              Describe an app or a game and the model on your phone writes it. Everything runs offline.
+              Describe an app or a game and the model on your phone writes it.
+              Everything runs offline.
             </Text>
             {CODER_OPTIONS.map(o => {
               const m = modelStore.models.find(x => x.id === optId(o));
               const done = !!m?.isDownloaded;
               const dl = !!m && !done && modelStore.isDownloading;
-              const prog = m ? modelStore.getDownloadProgress(optId(o)) / 100 : 0;
+              const prog = m
+                ? modelStore.getDownloadProgress(optId(o)) / 100
+                : 0;
               return (
                 <View key={o.key} style={{gap: 6}}>
                   {!!o.note && (
-                    <Text style={{color: c.onSurfaceVariant, fontSize: 12}}>{o.note}</Text>
+                    <Text style={{color: c.onSurfaceVariant, fontSize: 12}}>
+                      {o.note}
+                    </Text>
                   )}
                   {dl ? (
                     <>
@@ -245,7 +280,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
                       {`Load ${o.label}`}
                     </Button>
                   ) : (
-                    <Button mode="contained-tonal" onPress={() => downloadCoder(o)}>
+                    <Button
+                      mode="contained-tonal"
+                      onPress={() => downloadCoder(o)}>
                       {`Download ${o.label} (${gb(o.size)})`}
                     </Button>
                   )}
@@ -253,7 +290,8 @@ export const VibeCodeScreen: React.FC = observer(() => {
               );
             })}
             <Text style={{color: c.onSurfaceVariant}}>
-              You can also pick any other model in the Models tab, then come back here.
+              You can also pick any other model in the Models tab, then come
+              back here.
             </Text>
           </View>
         )}
@@ -271,13 +309,21 @@ export const VibeCodeScreen: React.FC = observer(() => {
                 ]}
               />
               {tab === 'preview' ? (
-                <View style={{flex: 1, margin: 12, borderRadius: 8, overflow: 'hidden'}}>
+                <View
+                  style={{
+                    flex: 1,
+                    margin: 12,
+                    borderRadius: 8,
+                    overflow: 'hidden',
+                  }}>
                   <WebView
                     key={previewKey}
                     source={{html: wrapped, baseUrl: 'about:blank'}}
                     javaScriptEnabled
                     originWhitelist={['about:blank']}
-                    onShouldStartLoadWithRequest={req => req.url === 'about:blank'}
+                    onShouldStartLoadWithRequest={req =>
+                      req.url === 'about:blank'
+                    }
                     style={{flex: 1, backgroundColor: '#fff'}}
                   />
                 </View>
@@ -292,7 +338,8 @@ export const VibeCodeScreen: React.FC = observer(() => {
                   </CodeHighlighter>
                 </ScrollView>
               )}
-              <View style={{flexDirection: 'row', gap: 8, paddingHorizontal: 12}}>
+              <View
+                style={{flexDirection: 'row', gap: 8, paddingHorizontal: 12}}>
                 <Button compact onPress={() => Clipboard.setString(code)}>
                   Copy code
                 </Button>
@@ -312,7 +359,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
           ) : (
             <View style={{flex: 1, justifyContent: 'center', padding: 24}}>
               <Text style={{color: c.onSurfaceVariant, textAlign: 'center'}}>
-                {busy ? 'Writing code...' : 'Your app preview will show up here.'}
+                {busy
+                  ? 'Writing code...'
+                  : 'Your app preview will show up here.'}
               </Text>
             </View>
           )}
@@ -324,7 +373,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
             multiline
             value={prompt}
             onChangeText={setPrompt}
-            placeholder={code ? 'Ask for a change...' : 'Describe what to build...'}
+            placeholder={
+              code ? 'Ask for a change...' : 'Describe what to build...'
+            }
             style={{maxHeight: 120}}
           />
           {busy ? (
@@ -332,7 +383,10 @@ export const VibeCodeScreen: React.FC = observer(() => {
               Stop
             </Button>
           ) : (
-            <Button mode="contained" disabled={!ready || !prompt.trim()} onPress={generate}>
+            <Button
+              mode="contained"
+              disabled={!ready || !prompt.trim()}
+              onPress={generate}>
               {code ? 'Update' : 'Build it'}
             </Button>
           )}

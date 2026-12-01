@@ -5,7 +5,12 @@ import {observer} from 'mobx-react';
 import {Button, ProgressBar, Text, TextInput} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import {pick, types, isErrorWithCode, errorCodes} from '@react-native-documents/picker';
+import {
+  pick,
+  types,
+  isErrorWithCode,
+  errorCodes,
+} from '@react-native-documents/picker';
 
 import {useTheme} from '../../hooks';
 import {modelStore} from '../../store';
@@ -48,21 +53,19 @@ export const BigFileScreen: React.FC = observer(() => {
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
   const cancelScan = useRef(false);
-  const leaseRef = useRef<ReturnType<typeof modelStore.tryAcquireGeneration>>(null);
+  const leaseRef =
+    useRef<ReturnType<typeof modelStore.tryAcquireGeneration>>(null);
 
-  const readAt = useCallback(
-    async (u: string, total: number, pos: number) => {
-      const p = Math.max(0, Math.min(pos, Math.max(0, total - 1)));
-      try {
-        const text = await RNFS.read(u, CHUNK_BYTES, p, 'utf8');
-        setOffset(p);
-        setChunk(text);
-      } catch (e) {
-        Alert.alert('Could not read the file', (e as Error).message);
-      }
-    },
-    [],
-  );
+  const readAt = useCallback(async (u: string, total: number, pos: number) => {
+    const p = Math.max(0, Math.min(pos, Math.max(0, total - 1)));
+    try {
+      const text = await RNFS.read(u, CHUNK_BYTES, p, 'utf8');
+      setOffset(p);
+      setChunk(text);
+    } catch (e) {
+      Alert.alert('Could not read the file', (e as Error).message);
+    }
+  }, []);
 
   const chooseFile = useCallback(async () => {
     try {
@@ -118,7 +121,9 @@ export const BigFileScreen: React.FC = observer(() => {
           const start = Math.max(0, idx - 80);
           found.push({
             offset: pos + utf8Len(text.slice(0, idx)),
-            snippet: text.slice(start, idx + q.length + 120).replace(/\s+/g, ' '),
+            snippet: text
+              .slice(start, idx + q.length + 120)
+              .replace(/\s+/g, ' '),
           });
           from = idx + q.length;
         }
@@ -141,7 +146,10 @@ export const BigFileScreen: React.FC = observer(() => {
       }
       const lease = modelStore.tryAcquireGeneration();
       if (!lease) {
-        Alert.alert('Model not ready', 'Load a model first (Vibe Code tab or Models tab).');
+        Alert.alert(
+          'Model not ready',
+          'Load a model first (Vibe Code tab or Models tab).',
+        );
         return;
       }
       leaseRef.current = lease;
@@ -163,7 +171,10 @@ export const BigFileScreen: React.FC = observer(() => {
                 content:
                   'You answer questions using only the file excerpt the user gives. If the excerpt does not contain the answer, say so.',
               },
-              {role: 'user', content: `File excerpt:\n"""\n${context}\n"""\n\nQuestion: ${q}`},
+              {
+                role: 'user',
+                content: `File excerpt:\n"""\n${context}\n"""\n\nQuestion: ${q}`,
+              },
             ],
             temperature: 0.2,
             n_predict: 800,
@@ -192,15 +203,20 @@ export const BigFileScreen: React.FC = observer(() => {
   const box = {backgroundColor: c.surface, borderRadius: 8, padding: 10};
 
   return (
-    <SafeAreaView edges={['bottom']} style={{flex: 1, backgroundColor: c.background}}>
-      <ScrollView contentContainerStyle={{padding: 12, gap: 12}} keyboardShouldPersistTaps="handled">
+    <SafeAreaView
+      edges={['bottom']}
+      style={{flex: 1, backgroundColor: c.background}}>
+      <ScrollView
+        contentContainerStyle={{padding: 12, gap: 12}}
+        keyboardShouldPersistTaps="handled">
         <Button mode="contained" onPress={chooseFile}>
           {uri ? 'Choose another file' : 'Choose a file (up to 30 GB and more)'}
         </Button>
         {!uri && (
           <Text style={{color: c.onSurfaceVariant}}>
-            The file is not copied and not loaded into memory. The app reads small parts of it on
-            demand, and the model works on one part at a time.
+            The file is not copied and not loaded into memory. The app reads
+            small parts of it on demand, and the model works on one part at a
+            time.
           </Text>
         )}
 
@@ -211,10 +227,16 @@ export const BigFileScreen: React.FC = observer(() => {
             </Text>
 
             <View style={{flexDirection: 'row', gap: 8}}>
-              <Button compact mode="outlined" onPress={() => readAt(uri, size, offset - CHUNK_BYTES)}>
+              <Button
+                compact
+                mode="outlined"
+                onPress={() => readAt(uri, size, offset - CHUNK_BYTES)}>
                 Previous
               </Button>
-              <Button compact mode="outlined" onPress={() => readAt(uri, size, offset + CHUNK_BYTES)}>
+              <Button
+                compact
+                mode="outlined"
+                onPress={() => readAt(uri, size, offset + CHUNK_BYTES)}>
                 Next
               </Button>
               <TextInput
@@ -228,7 +250,11 @@ export const BigFileScreen: React.FC = observer(() => {
                 onSubmitEditing={() => {
                   const v = parseFloat(jump);
                   if (!isNaN(v)) {
-                    readAt(uri, size, Math.floor((Math.min(100, Math.max(0, v)) / 100) * size));
+                    readAt(
+                      uri,
+                      size,
+                      Math.floor((Math.min(100, Math.max(0, v)) / 100) * size),
+                    );
                   }
                 }}
               />
@@ -251,7 +277,9 @@ export const BigFileScreen: React.FC = observer(() => {
                 onSubmitEditing={search}
               />
               {scanning ? (
-                <Button mode="outlined" onPress={() => (cancelScan.current = true)}>
+                <Button
+                  mode="outlined"
+                  onPress={() => (cancelScan.current = true)}>
                   Stop
                 </Button>
               ) : (
@@ -260,7 +288,9 @@ export const BigFileScreen: React.FC = observer(() => {
                 </Button>
               )}
             </View>
-            {(scanning || scanProgress > 0) && <ProgressBar progress={scanProgress} />}
+            {(scanning || scanProgress > 0) && (
+              <ProgressBar progress={scanProgress} />
+            )}
             {hits.map((h, i) => (
               <Button
                 key={`${h.offset}-${i}`}
@@ -281,14 +311,24 @@ export const BigFileScreen: React.FC = observer(() => {
               style={{maxHeight: 120}}
             />
             <View style={{flexDirection: 'row', gap: 8}}>
-              <Button mode="contained" disabled={busy || !chunk} onPress={() => ask(chunk)}>
+              <Button
+                mode="contained"
+                disabled={busy || !chunk}
+                onPress={() => ask(chunk)}>
                 Ask about this part
               </Button>
               {hits.length > 0 && (
                 <Button
                   mode="outlined"
                   disabled={busy}
-                  onPress={() => ask(hits.slice(0, 8).map(h => h.snippet).join('\n---\n'))}>
+                  onPress={() =>
+                    ask(
+                      hits
+                        .slice(0, 8)
+                        .map(h => h.snippet)
+                        .join('\n---\n'),
+                    )
+                  }>
                   Ask about search results
                 </Button>
               )}
