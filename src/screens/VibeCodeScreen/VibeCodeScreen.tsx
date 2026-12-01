@@ -214,16 +214,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
               const prog = active ? active.progress / 100 : 0;
               return (
                 <View key={o.key} style={{gap: 6}}>
-                  {(o.key === '14b' ||
-                    o.key === '32b' ||
-                    o.key === 'q36-27b') && (
+                  {o.key === 'q36-27b' && (
                     <Text style={{color: c.onSurfaceVariant, fontSize: 12}}>
-                      {o.key === '14b' ? v.note14b : v.note32b}
-                    </Text>
-                  )}
-                  {o.quant !== 'Q4_K_M' && (
-                    <Text style={{color: c.onSurfaceVariant, fontSize: 12}}>
-                      {o.quant === 'Q3_K_M' ? v.noteQ3 : v.noteQ2}
+                      {v.note27b}
                     </Text>
                   )}
                   {dl ? (

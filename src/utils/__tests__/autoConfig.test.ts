@@ -12,13 +12,7 @@ describe('autoConfig', () => {
     expect(needsMmap(10e9, 19.8e9)).toBe(true);
     expect(needsMmap(10e9, 4.7e9)).toBe(false);
   });
-  it('coder list has unique ids and lighter quants are smaller', () => {
-    expect(new Set(CODER_OPTIONS.map(o => o.key)).size).toBe(
-      CODER_OPTIONS.length,
-    );
-    const s32 = CODER_OPTIONS.filter(o => o.key.startsWith('32b')).map(
-      o => o.bytes,
-    );
-    expect(s32).toEqual([...s32].sort((a, b) => b - a));
+  it('coder list is the two models with unique ids', () => {
+    expect(CODER_OPTIONS.map(o => o.key)).toEqual(['q35-4b', 'q36-27b']);
   });
 });

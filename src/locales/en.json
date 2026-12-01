@@ -1950,7 +1950,8 @@
     "noteQ2": "Lightest version: much smaller and the fastest of the three, but answers are clearly weaker. Use it only if the bigger ones do not fit your phone.",
     "tagCoder": "code specialist",
     "tagRecommended": "recommended, fast",
-    "tagHeavy": "newest and strongest, very heavy"
+    "tagHeavy": "best code quality, very slow on this phone",
+    "note27b": "Best code quality you can run on this phone (near-lossless Q6_K, 22.5 GB). The file is bigger than the phone's RAM, so it is read from storage: expect many seconds per word, a hot phone, and a reply can take 15 minutes or more. Close other apps first."
   },
   "bigFile": {
     "title": "Big File",

@@ -11,21 +11,11 @@ describe('VibeCodeScreen', () => {
     (modelStore as any).context = undefined;
   });
 
-  it('offers all four coder models with sizes and the heat notes', () => {
-    const {getByText, getAllByText} = render(<VibeCodeScreen />);
-    expect(getByText(/Download Qwen3.6-27B Q4_K_M.*16.8 GB/)).toBeTruthy();
+  it('offers the two models with real sizes and the heavy-model note', () => {
+    const {getByText} = render(<VibeCodeScreen />);
     expect(getByText(/Download Qwen3.5-4B Q4_K_M.*3.0 GB/)).toBeTruthy();
-    expect(getByText(/Download Qwen3.5-9B Q4_K_M.*6.2 GB/)).toBeTruthy();
-    expect(getByText(/Download Qwen2.5-Coder-7B Q4_K_M.*4.7 GB/)).toBeTruthy();
-    expect(getByText(/Download Qwen2.5-Coder-32B Q2_K.*12.3 GB/)).toBeTruthy();
-    expect(getByText(/Download Qwen2.5-Coder-14B Q4_K_M.*9.0 GB/)).toBeTruthy();
-    expect(
-      getByText(/Download Qwen2.5-Coder-32B Q4_K_M.*19.9 GB/),
-    ).toBeTruthy();
-    expect(
-      getAllByText(/minute or two and the phone will heat up/),
-    ).toBeTruthy();
-    expect(getAllByText(/15 minutes or more/)).toBeTruthy();
+    expect(getByText(/Download Qwen3.6-27B Q6_K.*22.5 GB/)).toBeTruthy();
+    expect(getByText(/15 minutes or more/)).toBeTruthy();
   });
 
   it('download button hands the right HF file to the model store', () => {
@@ -40,21 +30,19 @@ describe('VibeCodeScreen', () => {
   });
 
   it('shows progress for an active download and Load for a finished one', () => {
-    const id7 =
-      'Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-coder-7b-instruct-q4_k_m.gguf';
-    const id3 = 'bartowski/Qwen_Qwen3.5-4B-GGUF/Qwen_Qwen3.5-4B-Q4_K_M.gguf';
+    const idBig = 'unsloth/Qwen3.6-27B-GGUF/Qwen3.6-27B-Q6_K.gguf';
+    const id4 = 'bartowski/Qwen_Qwen3.5-4B-GGUF/Qwen_Qwen3.5-4B-Q4_K_M.gguf';
     (modelStore as any).models = [
-      {id: id7, isDownloaded: false},
-      {id: id3, isDownloaded: true},
+      {id: idBig, isDownloaded: false},
+      {id: id4, isDownloaded: true},
     ];
     jest
       .spyOn(modelStore, 'activeDownloads', 'get')
-      .mockReturnValue([{modelId: id7, progress: 42}] as any);
+      .mockReturnValue([{modelId: idBig, progress: 42}] as any);
     const {getByText, queryByText} = render(<VibeCodeScreen />);
-    expect(getByText(/7B Q4_K_M.*downloading 42%/)).toBeTruthy();
+    expect(getByText(/27B Q6_K.*downloading 42%/)).toBeTruthy();
     expect(getByText(/Load Qwen3.5-4B/)).toBeTruthy();
-    expect(queryByText(/Download Qwen2.5-Coder-7B Q4_K_M/)).toBeNull();
-    expect(getByText(/Download Qwen2.5-Coder-14B Q4_K_M/)).toBeTruthy();
+    expect(queryByText(/Download Qwen3.6-27B/)).toBeNull();
   });
 
   it('streams code from the model and shows the preview', async () => {
