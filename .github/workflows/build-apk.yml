@@ -45,6 +45,9 @@ jobs:
       - name: Install dependencies
         run: yarn install
 
+      - name: Patch react-native-fs for files over 2 GB
+        run: python3 scripts/patch-rnfs.py
+
       - name: Restore enriched-markdown native assets
         run: INIT_CWD="$GITHUB_WORKSPACE" node node_modules/react-native-enriched-markdown/postinstall.mjs
 

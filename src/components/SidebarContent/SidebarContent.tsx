@@ -563,6 +563,13 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               testID="drawer-item-vibe-code"
             />
             <Drawer.Item
+              label="Big File"
+              icon={() => <ChatIcon stroke={theme.colors.primary} />}
+              onPress={() => navigateTo(ROUTES.BIG_FILE)}
+              style={styles.menuDrawerItem}
+              testID="drawer-item-big-file"
+            />
+            <Drawer.Item
               label={l10n.components.sidebarContent.menuItems.pals}
               icon={() => <PalIcon stroke={theme.colors.primary} />}
               onPress={() => navigateTo(ROUTES.PALS)}

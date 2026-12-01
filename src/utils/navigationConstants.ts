@@ -5,6 +5,7 @@ export const ROUTES = {
   MODELS: 'Models',
   PALS: 'Pals (experimental)',
   VIBE_CODE: 'Vibe Code',
+  BIG_FILE: 'Big File',
   BENCHMARK: 'Benchmark',
   SETTINGS: 'Settings',
   APP_INFO: 'App Info',

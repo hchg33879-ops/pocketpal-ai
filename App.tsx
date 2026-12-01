@@ -61,6 +61,7 @@ import {
 } from './src/screens';
 import PalsScreen from './src/screens/PalsScreen';
 import {VibeCodeScreen} from './src/screens/VibeCodeScreen';
+import {BigFileScreen} from './src/screens/BigFileScreen';
 import {OnboardingStack} from './src/screens/OnboardingScreens';
 
 // Check if app is in debug mode
@@ -171,6 +172,14 @@ const App = observer(() => {
                             options={{
                               headerStyle: styles.headerWithoutDivider,
                               title: 'Vibe Code',
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.BIG_FILE}
+                            component={gestureHandlerRootHOC(BigFileScreen)}
+                            options={{
+                              headerStyle: styles.headerWithoutDivider,
+                              title: 'Big File',
                             }}
                           />
                           <Drawer.Screen
