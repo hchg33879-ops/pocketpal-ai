@@ -52,10 +52,10 @@ jobs:
         run: NODE_OPTIONS=--max-old-space-size=6000 npx tsc --noEmit
 
       - name: Lint new screens
-        run: npx eslint src/screens/VibeCodeScreen src/screens/BigFileScreen App.tsx --quiet
+        run: npx eslint src/screens/VibeCodeScreen App.tsx --quiet
 
       - name: Unit tests for the new screens and existing preview and sidebar
-        run: NODE_OPTIONS=--max-old-space-size=4000 npx jest src/screens/VibeCodeScreen src/screens/BigFileScreen src/components/HtmlPreviewBubble src/components/SidebarContent --coverage=false
+        run: NODE_OPTIONS=--max-old-space-size=4000 npx jest src/screens/VibeCodeScreen src/components/HtmlPreviewBubble src/components/SidebarContent --coverage=false
 
       - name: Restore enriched-markdown native assets
         run: INIT_CWD="$GITHUB_WORKSPACE" node node_modules/react-native-enriched-markdown/postinstall.mjs

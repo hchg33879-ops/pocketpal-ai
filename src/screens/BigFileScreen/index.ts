@@ -1,1 +1,0 @@
-export {BigFileScreen} from './BigFileScreen';

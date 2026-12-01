@@ -1,4 +1,4 @@
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useMemo, useRef, useState} from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -22,66 +22,27 @@ import CodeHighlighter from 'react-native-code-highlighter';
 import {atomOneDark} from 'react-syntax-highlighter/dist/esm/styles/hljs';
 
 import {useTheme} from '../../hooks';
+import {t} from '../../locales';
+import {L10nContext} from '../../utils';
 import {modelStore} from '../../store';
 import {wrapDocument} from '../../components/HtmlPreviewBubble';
-import {HuggingFaceModel, ModelFile} from '../../utils/types';
+import {BigFilePanel} from './BigFilePanel';
+import {
+  CODER_OPTIONS,
+  CoderOption,
+  coderId,
+  coderPair,
+} from '../../utils/coderModels';
 
-// Coder models. Open-source GGUF files on Hugging Face. The app downloads them
-// by itself from inside this screen, with one tap.
-const CODER_OPTIONS = [
-  {
-    key: '3b',
-    label: 'Qwen2.5-Coder-3B (faster)',
-    repo: 'Qwen/Qwen2.5-Coder-3B-Instruct-GGUF',
-    file: 'qwen2.5-coder-3b-instruct-q4_k_m.gguf',
-    size: 2104932800,
-    params: 3397103616,
-  },
-  {
-    key: '7b',
-    label: 'Qwen2.5-Coder-7B (better quality)',
-    repo: 'Qwen/Qwen2.5-Coder-7B-Instruct-GGUF',
-    file: 'qwen2.5-coder-7b-instruct-q4_k_m.gguf',
-    size: 4683073536,
-    params: 7615616512,
-  },
-  {
-    key: '14b',
-    label: 'Qwen2.5-Coder-14B (smartest, slow)',
-    repo: 'Qwen/Qwen2.5-Coder-14B-Instruct-GGUF',
-    file: 'qwen2.5-coder-14b-instruct-q4_k_m.gguf',
-    size: 8988110272,
-    params: 14770033664,
-    note: 'Smartest option. Each reply can take a minute or two and the phone will heat up.',
-  },
-  {
-    key: '32b',
-    label: 'Qwen2.5-Coder-32B (experimental, very slow)',
-    repo: 'Qwen/Qwen2.5-Coder-32B-Instruct-GGUF',
-    file: 'qwen2.5-coder-32b-instruct-q4_k_m.gguf',
-    size: 19851335872,
-    params: 32763876352,
-    note: 'Experimental. A reply can take 15 minutes or more, the phone will get very hot, and it may not load at all if memory runs out.',
-  },
-] as Array<{
-  key: string;
-  label: string;
-  repo: string;
-  file: string;
-  size: number;
-  params: number;
-  note?: string;
-}>;
-const optId = (o: (typeof CODER_OPTIONS)[number]) => `${o.repo}/${o.file}`;
-const optUrl = (o: (typeof CODER_OPTIONS)[number]) =>
-  `https://huggingface.co/${o.repo}/resolve/main/${o.file}`;
+const optId = coderId;
 const gb = (n: number) => `${(n / 1e9).toFixed(1)} GB`;
 
 const SYSTEM_PROMPT =
   'You are an expert front-end developer inside a mobile app. The user describes an app, game or page. ' +
   'Reply with ONE complete, self-contained HTML file (inline CSS and JavaScript, no external libraries, ' +
   'no network requests, mobile friendly, touch friendly). Put it in a single ```html code block. ' +
-  'When the user asks for a change, return the full updated file. After the code block write at most one short sentence.';
+  'When the user asks for a change, return the full updated file. After the code block write at most one short sentence. ' +
+  'If the user writes in Arabic, write all visible text of the app in Arabic and put dir="rtl" on the html element.';
 
 type Msg = {role: 'system' | 'user' | 'assistant'; content: string};
 
@@ -107,6 +68,9 @@ function extractHtml(text: string): {code: string; complete: boolean} {
 
 export const VibeCodeScreen: React.FC = observer(() => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
+  const v = l10n.vibeCode;
+  const label = (o: CoderOption) => `${o.name} ${o.quant} (${v[o.tag]})`;
   const [prompt, setPrompt] = useState('');
   const [code, setCode] = useState('');
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
@@ -119,39 +83,32 @@ export const VibeCodeScreen: React.FC = observer(() => {
 
   const ready = !!modelStore.context && !modelStore.isContextLoading;
 
-  const downloadCoder = useCallback(
-    async (o: (typeof CODER_OPTIONS)[number]) => {
-      const modelFile = {
-        rfilename: o.file,
-        url: optUrl(o),
-        size: o.size,
-      } as ModelFile;
-      const hfModel = {
-        id: o.repo,
-        author: 'Qwen',
-        url: `https://huggingface.co/${o.repo}`,
-        specs: {gguf: {total: o.params}},
-        siblings: [] as ModelFile[],
-      } as HuggingFaceModel;
-      await modelStore.downloadHFModel(hfModel, modelFile);
+  const downloadCoder = useCallback(async (o: CoderOption) => {
+    const {hfModel, modelFile} = coderPair(o);
+    await modelStore.downloadHFModel(hfModel, modelFile);
+  }, []);
+
+  const loadCoder = useCallback(
+    async (o: CoderOption) => {
+      const model = modelStore.models.find(m => m.id === optId(o));
+      if (!model) {
+        return;
+      }
+      try {
+        setLoadingModel(true);
+        await modelStore.initContext(model);
+      } catch (e) {
+        Alert.alert(v.loadFailedTitle, (e as Error).message);
+      } finally {
+        setLoadingModel(false);
+      }
     },
-    [],
+    [v],
   );
 
-  const loadCoder = useCallback(async (o: (typeof CODER_OPTIONS)[number]) => {
-    const model = modelStore.models.find(m => m.id === optId(o));
-    if (!model) {
-      return;
-    }
-    try {
-      setLoadingModel(true);
-      await modelStore.initContext(model);
-    } catch (e) {
-      Alert.alert('Could not load the model', (e as Error).message);
-    } finally {
-      setLoadingModel(false);
-    }
-  }, []);
+  const [showFile, setShowFile] = useState(false);
+  const [fileContext, setFileContext] = useState('');
+  const onFileContext = useCallback((ctx: string) => setFileContext(ctx), []);
 
   const stop = useCallback(() => {
     leaseRef.current?.abort();
@@ -164,16 +121,19 @@ export const VibeCodeScreen: React.FC = observer(() => {
     }
     const lease = modelStore.tryAcquireGeneration();
     if (!lease) {
-      Alert.alert(
-        'Model is busy or not loaded',
-        'Load a model first, or wait for the current reply to finish.',
-      );
+      Alert.alert(v.busyTitle, v.busyMessage);
       return;
     }
     leaseRef.current = lease;
-    const userContent = code
-      ? `Current code:\n\`\`\`html\n${code}\n\`\`\`\n\nChange request: ${text}`
-      : text;
+    const fileBlock =
+      showFile && fileContext
+        ? `${l10n.bigFile.fileNote}\n\"\"\"\n${fileContext}\n\"\"\"\n\n`
+        : '';
+    const userContent =
+      fileBlock +
+      (code
+        ? `Current code:\n\`\`\`html\n${code}\n\`\`\`\n\nChange request: ${text}`
+        : text);
     const messages: Msg[] = [
       {role: 'system', content: SYSTEM_PROMPT},
       {role: 'user', content: userContent},
@@ -216,20 +176,17 @@ export const VibeCodeScreen: React.FC = observer(() => {
         setPreviewKey(k => k + 1);
         setTab('preview');
       } else {
-        Alert.alert(
-          'No code came back',
-          'Try describing it again with more detail.',
-        );
+        Alert.alert(v.noCodeTitle, v.noCodeMessage);
       }
       setPrompt('');
     } catch (e) {
-      Alert.alert('Generation failed', (e as Error).message);
+      Alert.alert(v.genFailedTitle, (e as Error).message);
     } finally {
       lease.signal.removeEventListener('abort', onAbort);
       lease.end();
       setBusy(false);
     }
-  }, [prompt, busy, code]);
+  }, [prompt, busy, code, v, showFile, fileContext, l10n]);
 
   const wrapped = useMemo(() => (code ? wrapDocument(code) : ''), [code]);
 
@@ -244,12 +201,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
         {!ready && (
           <View style={{padding: 16, gap: 8}}>
             <Text variant="titleMedium" style={{color: c.onBackground}}>
-              Vibe Code
+              {v.title}
             </Text>
-            <Text style={{color: c.onBackground}}>
-              Describe an app or a game and the model on your phone writes it.
-              Everything runs offline.
-            </Text>
+            <Text style={{color: c.onBackground}}>{v.intro}</Text>
             {CODER_OPTIONS.map(o => {
               const m = modelStore.models.find(x => x.id === optId(o));
               const done = !!m?.isDownloaded;
@@ -260,15 +214,23 @@ export const VibeCodeScreen: React.FC = observer(() => {
               const prog = active ? active.progress / 100 : 0;
               return (
                 <View key={o.key} style={{gap: 6}}>
-                  {!!o.note && (
+                  {(o.key === '14b' || o.key === '32b') && (
                     <Text style={{color: c.onSurfaceVariant, fontSize: 12}}>
-                      {o.note}
+                      {o.key === '14b' ? v.note14b : v.note32b}
+                    </Text>
+                  )}
+                  {o.quant !== 'Q4_K_M' && (
+                    <Text style={{color: c.onSurfaceVariant, fontSize: 12}}>
+                      {o.quant === 'Q3_K_M' ? v.noteQ3 : v.noteQ2}
                     </Text>
                   )}
                   {dl ? (
                     <>
                       <Text style={{color: c.onBackground}}>
-                        {o.label}: downloading {Math.round(prog * 100)}%
+                        {t(v.downloading, {
+                          model: label(o),
+                          percent: Math.round(prog * 100),
+                        })}
                       </Text>
                       <ProgressBar progress={prog} />
                     </>
@@ -278,22 +240,19 @@ export const VibeCodeScreen: React.FC = observer(() => {
                       loading={loadingModel}
                       disabled={loadingModel}
                       onPress={() => loadCoder(o)}>
-                      {`Load ${o.label}`}
+                      {t(v.load, {model: label(o)})}
                     </Button>
                   ) : (
                     <Button
                       mode="contained-tonal"
                       onPress={() => downloadCoder(o)}>
-                      {`Download ${o.label} (${gb(o.size)})`}
+                      {t(v.download, {model: label(o), size: gb(o.bytes)})}
                     </Button>
                   )}
                 </View>
               );
             })}
-            <Text style={{color: c.onSurfaceVariant}}>
-              You can also pick any other model in the Models tab, then come
-              back here.
-            </Text>
+            <Text style={{color: c.onSurfaceVariant}}>{v.otherModels}</Text>
           </View>
         )}
 
@@ -305,8 +264,8 @@ export const VibeCodeScreen: React.FC = observer(() => {
                 value={tab}
                 onValueChange={v => setTab(v as 'preview' | 'code')}
                 buttons={[
-                  {value: 'preview', label: 'Preview'},
-                  {value: 'code', label: 'Code'},
+                  {value: 'preview', label: v.previewTab},
+                  {value: 'code', label: v.codeTab},
                 ]}
               />
               {tab === 'preview' ? (
@@ -342,10 +301,10 @@ export const VibeCodeScreen: React.FC = observer(() => {
               <View
                 style={{flexDirection: 'row', gap: 8, paddingHorizontal: 12}}>
                 <Button compact onPress={() => Clipboard.setString(code)}>
-                  Copy code
+                  {v.copyCode}
                 </Button>
                 <Button compact onPress={() => setPreviewKey(k => k + 1)}>
-                  Reload
+                  {v.reload}
                 </Button>
                 <Button
                   compact
@@ -353,42 +312,52 @@ export const VibeCodeScreen: React.FC = observer(() => {
                     setCode('');
                     history.current = [];
                   }}>
-                  New
+                  {v.newProject}
                 </Button>
               </View>
             </>
           ) : (
             <View style={{flex: 1, justifyContent: 'center', padding: 24}}>
               <Text style={{color: c.onSurfaceVariant, textAlign: 'center'}}>
-                {busy
-                  ? 'Writing code...'
-                  : 'Your app preview will show up here.'}
+                {busy ? v.writing : v.emptyHint}
               </Text>
             </View>
           )}
         </View>
 
+        {showFile && (
+          <BigFilePanel
+            onContext={onFileContext}
+            onClose={() => {
+              setShowFile(false);
+              setFileContext('');
+            }}
+          />
+        )}
         <View style={{padding: 12, gap: 8}}>
+          {!showFile && (
+            <Button compact mode="outlined" onPress={() => setShowFile(true)}>
+              {l10n.bigFile.attach}
+            </Button>
+          )}
           <TextInput
             mode="outlined"
             multiline
             value={prompt}
             onChangeText={setPrompt}
-            placeholder={
-              code ? 'Ask for a change...' : 'Describe what to build...'
-            }
+            placeholder={code ? v.changePlaceholder : v.promptPlaceholder}
             style={{maxHeight: 120}}
           />
           {busy ? (
             <Button mode="outlined" onPress={stop}>
-              Stop
+              {v.stop}
             </Button>
           ) : (
             <Button
               mode="contained"
               disabled={!ready || !prompt.trim()}
               onPress={generate}>
-              {code ? 'Update' : 'Build it'}
+              {code ? v.update : v.buildIt}
             </Button>
           )}
         </View>

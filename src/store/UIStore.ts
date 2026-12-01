@@ -38,8 +38,10 @@ export class UIStore {
   colorScheme: 'light' | 'dark' =
     Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
 
-  // Current selected language (default to English)
+  // Current selected language. Until the user picks one in Settings, the app
+  // uses Arabic (this fork is built for an Arabic-speaking owner).
   _language: AvailableLanguage = 'en';
+  _languageChosen = false;
 
   // List of supported languages (derived from locales registry)
   get supportedLanguages(): readonly AvailableLanguage[] {
@@ -119,6 +121,7 @@ export class UIStore {
         'displayMemUsage',
         'benchmarkShareDialog',
         '_language',
+        '_languageChosen',
         'toolCompatWarnedModels',
         'hasCompletedOnboarding',
         'onboardingTopicsSnapshot',
@@ -153,12 +156,14 @@ export class UIStore {
   setLanguage(language: AvailableLanguage) {
     runInAction(() => {
       this._language = language;
+      this._languageChosen = true;
     });
   }
   get language() {
     // If the language is not in l10n, return 'en'
     // This can happen when the app removes a language from l10n
-    return this._language in l10n ? this._language : 'en';
+    const lang = this._languageChosen ? this._language : 'ar';
+    return lang in l10n ? lang : 'en';
   }
 
   get l10n() {

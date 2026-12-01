@@ -5,6 +5,8 @@ import {v4 as uuidv4} from 'uuid';
 import 'react-native-get-random-values';
 import {makePersistable} from 'mobx-persist-store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+import {STOCK_N_CTX, autoContextSize, needsMmap} from '../utils/autoConfig';
+import {CODER_OPTIONS, coderPair} from '../utils/coderModels';
 import {comparer, computed, makeAutoObservable, runInAction, toJS} from 'mobx';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {ContextParams, LlamaContext, initLlama} from 'llama.rn';
@@ -579,7 +581,19 @@ class ModelStore {
     draftConfig?: DraftConfig,
   ): Promise<Omit<ContextParams, 'model'>> => {
     // Apply batch constraints
-    const effectiveContext = this.contextInitParams.n_ctx;
+    // Zero-setup tuning: look at this model and the memory the phone has free,
+    // and only touch settings the user left at their stock value.
+    let modelBytes: number | undefined;
+    if (filePath) {
+      try {
+        modelBytes = Number((await RNFS.stat(filePath)).size);
+      } catch {}
+    }
+    const available = this.availableMemoryCeiling;
+    const effectiveContext =
+      this.contextInitParams.n_ctx === STOCK_N_CTX
+        ? autoContextSize(available, modelBytes)
+        : this.contextInitParams.n_ctx;
     const effectiveBatch = Math.min(
       this.contextInitParams.n_batch,
       effectiveContext,
@@ -593,7 +607,9 @@ class ModelStore {
     const currentUseMmap = this.contextInitParams.use_mmap;
     let effectiveUseMmap: boolean;
 
-    if (currentUseMmap === 'smart') {
+    if (needsMmap(available, modelBytes)) {
+      effectiveUseMmap = true;
+    } else if (currentUseMmap === 'smart') {
       // Handle 'smart' option
       effectiveUseMmap = filePath
         ? await resolveUseMmap('smart', filePath)
@@ -1039,6 +1055,16 @@ class ModelStore {
     return {...hfAsModel(hfModel, modelFile), modelType: ModelType.DRAFT};
   };
 
+  // Coder models (Qwen3.5 4B/9B, Qwen2.5-Coder 7B/14B/32B and lighter
+  // quantizations): the same list the Vibe Code screen offers, so both places
+  // match. Added on top of the rule presets, never pruned by them.
+  coderPresets = (): Model[] =>
+    CODER_OPTIONS.map(o => {
+      const {hfModel, modelFile} = coderPair(o);
+      const m = hfAsModel(hfModel, modelFile);
+      return {...m, name: `${m.name} ${o.quant}`, isRulePreset: true};
+    });
+
   // Materialize the device-tier preset list from rules. Each thin candidate is
   // turned into the minimal pair hfAsModel reads (candidateToPair), so the
   // result is origin:HF, identical to an HF-browser add. Multimodal candidates
@@ -1109,7 +1135,10 @@ class ModelStore {
         this.deviceTier = tier;
         this.rulesVersion = rules.rulesVersion;
       });
-      return this.resolvePresetModels(rules, signals);
+      return [
+        ...this.resolvePresetModels(rules, signals),
+        ...this.coderPresets(),
+      ];
     } catch (error) {
       console.warn('[ModelStore] preset resolution failed:', error);
       return [];
@@ -1136,7 +1165,10 @@ class ModelStore {
         this.deviceTier = tier;
         this.rulesVersion = fetched.rulesVersion;
       });
-      this.reconcilePresets(this.resolvePresetModels(fetched, signals));
+      this.reconcilePresets([
+        ...this.resolvePresetModels(fetched, signals),
+        ...this.coderPresets(),
+      ]);
     } catch (error) {
       console.warn('[ModelStore] fetched-rules upgrade failed:', error);
     }

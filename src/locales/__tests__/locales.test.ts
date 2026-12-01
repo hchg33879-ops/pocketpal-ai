@@ -41,6 +41,9 @@ const EXPECTED_SECTIONS = [
   'voiceInput',
   'voiceMode',
   'plus',
+  'vibeCode',
+  'bigFile',
+  'rtlRestart',
 ];
 
 const ALL_LANGUAGES: AvailableLanguage[] = [

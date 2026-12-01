@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+  Alert,
   Appearance,
   Dimensions,
   StatusBar,
@@ -60,8 +61,8 @@ import {
   DevToolsScreen,
 } from './src/screens';
 import PalsScreen from './src/screens/PalsScreen';
+import {syncRtl} from './src/utils/rtl';
 import {VibeCodeScreen} from './src/screens/VibeCodeScreen';
-import {BigFileScreen} from './src/screens/BigFileScreen';
 import {OnboardingStack} from './src/screens/OnboardingScreens';
 
 // Check if app is in debug mode
@@ -105,12 +106,26 @@ const App = observer(() => {
   const theme = useTheme();
   useNavigationBarAppearance();
   const styles = createStyles(theme);
-  const currentL10n = l10n[uiStore.language];
+  const language = uiStore.language;
+  const currentL10n = l10n[language];
 
   // Initialize locale with the current language
   React.useEffect(() => {
-    initLocale(uiStore.language);
-  }, []);
+    initLocale(language);
+  }, [language]);
+
+  // Keep the layout direction in step with the language. Android applies a new
+  // direction only after a restart, so ask for one when it changed.
+  const hydrated = isHydrated(uiStore);
+  React.useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    if (syncRtl(language)) {
+      const text = l10n[language].rtlRestart;
+      Alert.alert(text.title, text.message);
+    }
+  }, [hydrated, language]);
 
   // Initialize TTS store (memory gate + AppState/session listeners).
   // Fire-and-forget: `init()` is idempotent and swallows its own errors.
@@ -171,15 +186,7 @@ const App = observer(() => {
                             component={gestureHandlerRootHOC(VibeCodeScreen)}
                             options={{
                               headerStyle: styles.headerWithoutDivider,
-                              title: 'Vibe Code',
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.BIG_FILE}
-                            component={gestureHandlerRootHOC(BigFileScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Big File',
+                              title: currentL10n.vibeCode.title,
                             }}
                           />
                           <Drawer.Screen
