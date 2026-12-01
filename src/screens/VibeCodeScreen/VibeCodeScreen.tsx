@@ -253,10 +253,11 @@ export const VibeCodeScreen: React.FC = observer(() => {
             {CODER_OPTIONS.map(o => {
               const m = modelStore.models.find(x => x.id === optId(o));
               const done = !!m?.isDownloaded;
-              const dl = !!m && !done && modelStore.isDownloading;
-              const prog = m
-                ? modelStore.getDownloadProgress(optId(o)) / 100
-                : 0;
+              const active = modelStore.activeDownloads.find(
+                d => d.modelId === optId(o),
+              );
+              const dl = !!active && !done;
+              const prog = active ? active.progress / 100 : 0;
               return (
                 <View key={o.key} style={{gap: 6}}>
                   {!!o.note && (

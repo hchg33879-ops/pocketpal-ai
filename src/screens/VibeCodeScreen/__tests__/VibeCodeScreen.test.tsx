@@ -32,6 +32,25 @@ describe('VibeCodeScreen', () => {
     );
   });
 
+  it('shows progress for an active download and Load for a finished one', () => {
+    const id7 =
+      'Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-coder-7b-instruct-q4_k_m.gguf';
+    const id3 =
+      'Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/qwen2.5-coder-3b-instruct-q4_k_m.gguf';
+    (modelStore as any).models = [
+      {id: id7, isDownloaded: false},
+      {id: id3, isDownloaded: true},
+    ];
+    jest
+      .spyOn(modelStore, 'activeDownloads', 'get')
+      .mockReturnValue([{modelId: id7, progress: 42}] as any);
+    const {getByText, queryByText} = render(<VibeCodeScreen />);
+    expect(getByText(/7B.*downloading 42%/)).toBeTruthy();
+    expect(getByText(/Load Qwen2.5-Coder-3B/)).toBeTruthy();
+    expect(queryByText(/Download Qwen2.5-Coder-7B/)).toBeNull();
+    expect(getByText(/Download Qwen2.5-Coder-14B/)).toBeTruthy();
+  });
+
   it('streams code from the model and shows the preview', async () => {
     (modelStore as any).context = {};
     const reply = 'Here:\n```html\n<h1>Hi</h1>\n```\nDone.';
