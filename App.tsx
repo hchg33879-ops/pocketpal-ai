@@ -170,6 +170,13 @@ const App = observer(() => {
                         <Drawer.Navigator
                           screenOptions={{
                             headerLeft: () => <HeaderLeft />,
+                            // With the drawer on the right, react-navigation
+                            // adds its own drawer toggle as headerRight on any
+                            // screen that leaves headerRight unset, which put a
+                            // second menu button in the header. An explicit
+                            // empty headerRight stops that; the screens that
+                            // want their own action still set one.
+                            headerRight: () => null,
                             drawerPosition:
                               direction === 'rtl' ? 'right' : 'left',
                             drawerStyle: {

@@ -12,6 +12,7 @@ import {
   Button,
   ProgressBar,
   SegmentedButtons,
+  Snackbar,
   Text,
   TextInput,
 } from 'react-native-paper';
@@ -24,9 +25,11 @@ import {atomOneDark} from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import {useTheme} from '../../hooks';
 import {t} from '../../locales';
 import {L10nContext} from '../../utils';
-import {modelStore} from '../../store';
+import {modelStore, uiStore} from '../../store';
 import {wrapDocument} from '../../components/HtmlPreviewBubble';
 import {BigFilePanel} from './BigFilePanel';
+import {extractArtifact} from '../../utils/codeArtifact';
+import {saveArtifact} from '../../utils/saveArtifact';
 import {
   CODER_OPTIONS,
   CoderOption,
@@ -46,26 +49,6 @@ const SYSTEM_PROMPT =
 
 type Msg = {role: 'system' | 'user' | 'assistant'; content: string};
 
-function extractHtml(text: string): {code: string; complete: boolean} {
-  const open = text.indexOf('```');
-  if (open === -1) {
-    const looksLikeHtml = /<(!doctype|html|body|div|canvas|style|script)/i.test(
-      text,
-    );
-    return {code: looksLikeHtml ? text : '', complete: false};
-  }
-  const afterOpen = text.indexOf('\n', open);
-  if (afterOpen === -1) {
-    return {code: '', complete: false};
-  }
-  const rest = text.slice(afterOpen + 1);
-  const close = rest.indexOf('```');
-  if (close === -1) {
-    return {code: rest, complete: false};
-  }
-  return {code: rest.slice(0, close).trim(), complete: true};
-}
-
 export const VibeCodeScreen: React.FC = observer(() => {
   const theme = useTheme();
   const l10n = useContext(L10nContext);
@@ -78,6 +61,9 @@ export const VibeCodeScreen: React.FC = observer(() => {
   const [loadingModel, setLoadingModel] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const history = useRef<Msg[]>([]);
+  const lastFlush = useRef(0);
+  const stopped = useRef(false);
+  const [savedMsg, setSavedMsg] = useState('');
   const leaseRef =
     useRef<ReturnType<typeof modelStore.tryAcquireGeneration>>(null);
 
@@ -111,6 +97,7 @@ export const VibeCodeScreen: React.FC = observer(() => {
   const onFileContext = useCallback((ctx: string) => setFileContext(ctx), []);
 
   const stop = useCallback(() => {
+    stopped.current = true;
     leaseRef.current?.abort();
   }, []);
 
@@ -125,6 +112,8 @@ export const VibeCodeScreen: React.FC = observer(() => {
       return;
     }
     leaseRef.current = lease;
+    stopped.current = false;
+    lastFlush.current = 0;
     const fileBlock =
       showFile && fileContext
         ? `${l10n.bigFile.fileNote}\n\"\"\"\n${fileContext}\n\"\"\"\n\n`
@@ -161,26 +150,44 @@ export const VibeCodeScreen: React.FC = observer(() => {
         (data: any) => {
           if (data.token) {
             acc += data.token;
-            const {code: partial} = extractHtml(acc);
-            if (partial) {
-              setCode(partial);
+            // Repaint the code view a few times a second rather than on every
+            // token: the highlighter is the expensive part, and it still reads
+            // as the code appearing line by line while the model writes.
+            const now = Date.now();
+            if (now - lastFlush.current >= 120) {
+              lastFlush.current = now;
+              const {code: partial} = extractArtifact(acc);
+              if (partial) {
+                setCode(partial);
+              }
             }
           }
         },
       );
       const finalText = result?.text || acc;
-      const {code: finalCode} = extractHtml(finalText);
-      if (finalCode) {
-        setCode(finalCode);
+      const artifact = extractArtifact(finalText);
+      if (artifact.code) {
+        setCode(artifact.code);
         history.current = [];
         setPreviewKey(k => k + 1);
         setTab('preview');
+        if (uiStore.autoSaveCode && artifact.complete) {
+          saveArtifact(artifact, text)
+            .then(path => setSavedMsg(t(v.savedTo, {path})))
+            .catch((e: Error) =>
+              setSavedMsg(t(v.saveFailed, {error: e.message})),
+            );
+        }
       } else {
         Alert.alert(v.noCodeTitle, v.noCodeMessage);
       }
       setPrompt('');
     } catch (e) {
-      Alert.alert(v.genFailedTitle, (e as Error).message);
+      // Stopping on purpose is not a failure: the code written so far stays
+      // in the code view and the user can carry on from it.
+      if (!stopped.current) {
+        Alert.alert(v.genFailedTitle, (e as Error).message);
+      }
     } finally {
       lease.signal.removeEventListener('abort', onAbort);
       lease.end();
@@ -291,12 +298,22 @@ export const VibeCodeScreen: React.FC = observer(() => {
                   />
                 </View>
               ) : (
-                <ScrollView style={{flex: 1, margin: 12}}>
+                <ScrollView style={{flex: 1, margin: 12, direction: 'ltr'}}>
                   <CodeHighlighter
                     hljsStyle={atomOneDark}
                     language="html"
-                    textStyle={{fontSize: 12}}
-                    scrollViewProps={{horizontal: true}}>
+                    textStyle={{
+                      fontSize: 12,
+                      // Code always reads left to right, even in the Arabic
+                      // UI: left aligned, LTR base direction, monospace kept.
+                      textAlign: 'left',
+                      writingDirection: 'ltr',
+                    }}
+                    scrollViewProps={{
+                      horizontal: true,
+                      style: {direction: 'ltr'},
+                      contentContainerStyle: {direction: 'ltr'},
+                    }}>
                     {code}
                   </CodeHighlighter>
                 </ScrollView>
@@ -365,6 +382,12 @@ export const VibeCodeScreen: React.FC = observer(() => {
           )}
         </View>
       </KeyboardAvoidingView>
+      <Snackbar
+        visible={!!savedMsg}
+        onDismiss={() => setSavedMsg('')}
+        duration={8000}>
+        {savedMsg}
+      </Snackbar>
     </SafeAreaView>
   );
 });

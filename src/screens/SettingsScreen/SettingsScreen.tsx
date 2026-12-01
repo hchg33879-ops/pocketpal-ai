@@ -915,6 +915,30 @@ export const SettingsScreen: React.FC = observer(() => {
             </Card.Content>
           </Card>
 
+          {/* Vibe Code */}
+          <Card elevation={0} style={styles.card}>
+            <Card.Title title={l10n.settings.vibeCodeSettings} />
+            <Card.Content>
+              <View style={styles.settingItemContainer}>
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.autoSaveCode}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.autoSaveCodeDescription}
+                    </Text>
+                  </View>
+                  <Switch
+                    testID="auto-save-code-switch"
+                    value={uiStore.autoSaveCode}
+                    onValueChange={value => uiStore.setAutoSaveCode(value)}
+                  />
+                </View>
+              </View>
+            </Card.Content>
+          </Card>
+
           {/* Memory Settings */}
           <Card elevation={0} style={styles.card}>
             <Card.Title title={l10n.settings.memorySettings} />

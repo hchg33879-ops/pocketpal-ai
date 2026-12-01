@@ -50,6 +50,9 @@ export class UIStore {
 
   displayMemUsage = false;
 
+  // Write every finished Vibe Code artifact into Downloads/PocketPal.
+  autoSaveCode = true;
+
   iOSBackgroundDownloading = true;
 
   benchmarkShareDialog = {
@@ -98,6 +101,12 @@ export class UIStore {
     console.error(message);
   }
 
+  setAutoSaveCode(value: boolean) {
+    runInAction(() => {
+      this.autoSaveCode = value;
+    });
+  }
+
   setChatWarning(warning: ErrorState | null) {
     runInAction(() => {
       this.chatWarning = warning;
@@ -119,6 +128,7 @@ export class UIStore {
         'colorScheme',
         'autoNavigatetoChat',
         'displayMemUsage',
+        'autoSaveCode',
         'benchmarkShareDialog',
         '_language',
         '_languageChosen',
